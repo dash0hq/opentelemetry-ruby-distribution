@@ -53,7 +53,9 @@ files:
   - source: docs/resource-detection.md
     target: dash0/opentelemetry/distributions/ruby/resource-detection.md
     title: Resource Detection
-    description: Built-in resource detectors for distribution metadata, Kubernetes pod UID, and automatic service name derivation.
+    description: Built-in resource detectors of the Dash0 Ruby distribution for distribution metadata, Kubernetes pod UID, and automatic service name derivation.
+    tags:
+      - ruby
 
   - source: docs/kubernetes-injection.md
     target: dash0/opentelemetry/distributions/ruby/kubernetes-injection.md
