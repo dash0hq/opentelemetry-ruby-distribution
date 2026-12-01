@@ -72,7 +72,7 @@ coverage:
 
 nav:
   target: dash0/opentelemetry/distributions/ruby/nav.json
-  order: 67
+  order: 110
   id: opentelemetry-ruby-distribution
   parentPath: Dash0 Distributions
   title: Ruby
