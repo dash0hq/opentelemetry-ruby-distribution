@@ -51,3 +51,49 @@ The fallback is skipped entirely when `OTEL_SERVICE_NAME` is set, when `service.
 
 With a configuration file, the fallback applies only when the file sets no `service.name`, or sets it to `unknown_service`.
 It then uses `OTEL_SERVICE_NAME` if set, and ignores `OTEL_RESOURCE_ATTRIBUTES`.
+
+## How the service name is chosen
+
+Without a configuration file, the first of these that is set gives the `service.name`:
+
+1. `OTEL_SERVICE_NAME`.
+2. `service.name` in `OTEL_RESOURCE_ATTRIBUTES`.
+3. The [service name fallback](#service-name-fallback).
+
+With a configuration file that reads `OTEL_RESOURCE_ATTRIBUTES` through `attributes_list`, the first two swap places.
+Attributes set in the file take precedence over every detector, including `dash0_service_name`, which reads `OTEL_SERVICE_NAME`.
+
+## Detectors in a configuration file
+
+A configuration file can name these detectors:
+
+| Detector | Attributes |
+| --- | --- |
+| `container` | `container.id` |
+| `dash0_distribution` | `telemetry.distro.name` and `telemetry.distro.version` |
+| `dash0_kubernetes` | `k8s.pod.uid`, when running in Kubernetes |
+| `dash0_service_name` | The service name described under [Service name fallback](#service-name-fallback) |
+| `aws`, `azure`, `google_cloud_platform` | `cloud.*` attributes |
+
+The Ruby SDK has no `host`, `os`, `process` or `service` detectors.
+Any other name is skipped with an `unknown resource detector` message, and the SDK starts anyway.
+The process and SDK attributes are added in either mode.
+
+A file that names `container`, `dash0_distribution`, `dash0_service_name` and `dash0_kubernetes` reports the same attributes as the distribution without a configuration file:
+
+| Attributes | Reported |
+| --- | --- |
+| `process.*` | `process.pid`, `process.command` and `process.runtime.*` |
+| `container.id` | yes |
+| `k8s.pod.uid` | yes, in Kubernetes |
+| `host.*`, `os.*`, `service.instance.id`, `cloud.*` | no |
+
+## Your own attributes
+
+Add attributes with `OTEL_RESOURCE_ATTRIBUTES`, as comma-separated `key=value` pairs.
+A configuration file reads it only through `attributes_list`:
+
+```yaml
+resource:
+  attributes_list: ${OTEL_RESOURCE_ATTRIBUTES:-}
+```
