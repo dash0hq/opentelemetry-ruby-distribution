@@ -22,11 +22,25 @@ module Dash0
       # @param model [OpenTelemetry::Config::Model::OpenTelemetryConfiguration]
       # @return [OpenTelemetry::Config::RubySDK]
       def create(model)
+        default_sampler_to_always_on(model)
         sdk = ::OpenTelemetry::Config.create(model)
         return sdk if sdk.equal?(::OpenTelemetry::Config::NOOP_SDK)
 
         sdk.meter_provider ||= Metrics.build_meter_provider(model.meter_provider, sdk.resource)
         sdk
+      end
+
+      # Sets `tracer_provider.sampler` to `always_on` unless the file declares a
+      # sampler, so an unsampled incoming parent does not make this process drop
+      # its spans. A file without a `tracer_provider` gets no tracer provider, and
+      # keeps none.
+      #
+      # @param model [OpenTelemetry::Config::Model::OpenTelemetryConfiguration]
+      def default_sampler_to_always_on(model)
+        tracer_provider = model.tracer_provider
+        return if tracer_provider.nil? || tracer_provider.sampler
+
+        tracer_provider.sampler = ::OpenTelemetry::Config::Model::Sampler.new(always_on: true)
       end
 
       # Installs the SDK components as the global OpenTelemetry state, including
