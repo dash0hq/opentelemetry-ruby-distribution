@@ -22,7 +22,7 @@ module Dash0
       # @param model [OpenTelemetry::Config::Model::OpenTelemetryConfiguration]
       # @return [OpenTelemetry::Config::RubySDK]
       def create(model)
-        default_the_sampler_to_always_on(model)
+        default_sampler_to_always_on(model)
         sdk = ::OpenTelemetry::Config.create(model)
         return sdk if sdk.equal?(::OpenTelemetry::Config::NOOP_SDK)
 
@@ -36,7 +36,7 @@ module Dash0
       # keeps none.
       #
       # @param model [OpenTelemetry::Config::Model::OpenTelemetryConfiguration]
-      def default_the_sampler_to_always_on(model)
+      def default_sampler_to_always_on(model)
         tracer_provider = model.tracer_provider
         return if tracer_provider.nil? || tracer_provider.sampler
 

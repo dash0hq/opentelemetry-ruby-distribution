@@ -56,6 +56,20 @@ module Dash0
         refute result[:recording], 'the parent-based sampler must drop a span under an unsampled parent'
       end
 
+      def test_boots_when_the_sdk_is_disabled
+        result = run_in_subprocess(BOOT_ENV.merge('OTEL_SDK_DISABLED' => 'true')) do
+          require 'dash0-opentelemetry'
+          {
+            booted: Dash0::OpenTelemetry::Boot.booted?,
+            tracer_provider_class: ::OpenTelemetry.tracer_provider.class.name
+          }
+        end
+
+        refute result[:error], result[:error]
+        assert result[:booted], 'the distribution must boot when OTEL_SDK_DISABLED=true'
+        refute_equal 'OpenTelemetry::SDK::Trace::TracerProvider', result[:tracer_provider_class]
+      end
+
       def test_config_file_without_a_sampler_records_spans_under_an_unsampled_parent
         result = run_in_subprocess('OTEL_CONFIG_FILE' => write_config_file(<<~YAML)) do
           file_format: "1.0"

@@ -64,7 +64,7 @@ module Dash0
           c.resource = resource
           c.propagators = default_propagators unless Environment.present?(PROPAGATORS_ENV)
         end
-        default_the_sampler_to_always_on
+        default_sampler_to_always_on
 
         install_debug_span_printer if Environment.opted_in?(DEBUG_PRINT_SPANS_ENV)
       end
@@ -108,10 +108,15 @@ module Dash0
       # Set on the tracer provider rather than in ENV, like the propagators, so
       # child processes do not inherit it. The SDK configurator has no sampler
       # setting, and no span is started between `configure` and this call.
-      def default_the_sampler_to_always_on
+      # Skipped when `configure` installed no SDK tracer provider, as with
+      # OTEL_SDK_DISABLED=true.
+      def default_sampler_to_always_on
         return if Environment.present?(TRACES_SAMPLER_ENV)
 
-        ::OpenTelemetry.tracer_provider.sampler = ::OpenTelemetry::SDK::Trace::Samplers::ALWAYS_ON
+        tracer_provider = ::OpenTelemetry.tracer_provider
+        return unless tracer_provider.is_a?(::OpenTelemetry::SDK::Trace::TracerProvider)
+
+        tracer_provider.sampler = ::OpenTelemetry::SDK::Trace::Samplers::ALWAYS_ON
       end
 
       def require_sdk_gems
