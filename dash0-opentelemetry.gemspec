@@ -31,7 +31,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency 'opentelemetry-exporter-otlp', '~> 0.37.0'
   spec.add_dependency 'opentelemetry-exporter-otlp-logs', '~> 0.7.0'
   spec.add_dependency 'opentelemetry-exporter-otlp-metrics', '~> 0.15.0'
-  spec.add_dependency 'opentelemetry-instrumentation-all', '~> 0.102.0'
+  spec.add_dependency 'opentelemetry-instrumentation-all', '~> 0.103.0'
   spec.add_dependency 'opentelemetry-logs-sdk', '~> 0.8.1'
   spec.add_dependency 'opentelemetry-metrics-sdk', '~> 0.22.0'
   spec.add_dependency 'opentelemetry-propagator-xray', '~> 0.27.0'
