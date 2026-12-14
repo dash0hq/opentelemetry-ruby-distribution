@@ -24,7 +24,15 @@ tag on a merged commit and (b) an explicit human approval on the environment.
 
 1. Make sure `main` is green (`bundle exec rake`).
 2. Bump the version in
-   [`lib/dash0/opentelemetry/version.rb`](lib/dash0/opentelemetry/version.rb).
+   [`lib/dash0/opentelemetry/version.rb`](lib/dash0/opentelemetry/version.rb),
+   then record it in [`packaging/Gemfile.lock`](packaging/Gemfile.lock):
+
+   ```sh
+   BUNDLE_GEMFILE=packaging/Gemfile bundle lock
+   ```
+
+   Leave off `--update`, so only the `dash0-opentelemetry` entry changes. A
+   unit test fails while the lockfile still names the previous version.
 3. Merge the pending changelog fragments:
 
    ```sh
