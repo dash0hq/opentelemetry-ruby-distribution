@@ -1,7 +1,7 @@
 PATH
   remote: ..
   specs:
-    dash0-opentelemetry (0.2.1)
+    dash0-opentelemetry (0.3.0)
       opentelemetry-config (~> 0.2.0)
       opentelemetry-exporter-otlp (~> 0.37.0)
       opentelemetry-exporter-otlp-logs (~> 0.7.0)
@@ -283,7 +283,7 @@ DEPENDENCIES
 
 CHECKSUMS
   bundler (4.0.16) sha256=d6ca5dd440c24f9abce9844cf44cc8e18c6a553de65a47efb4544137af92c47d
-  dash0-opentelemetry (0.2.1)
+  dash0-opentelemetry (0.3.0)
   google-protobuf (4.37.0) sha256=405b47025fdb1cd733a5d9fe5e44d8221efa8ee0b3fc58830c4239bff63a6834
   google-protobuf (4.37.0-aarch64-linux-gnu) sha256=0fc9705adb08d90784c202c4d85c7cdba196342d62634012f1515a83e4449689
   google-protobuf (4.37.0-aarch64-linux-musl) sha256=cb42c50f6e0637ac76e3d31a37eb138c8dc9a11a29476b3ab40fbefb5b6c6952

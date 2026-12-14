@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-14
+
+### Changed
+
+- **Breaking:** the default trace sampler changes from `parentbased_always_on` to `always_on`, under environment configuration and in a configuration file that declares no sampler, so spans are recorded even when an incoming `traceparent` is not sampled. This raises span volume for services behind a sampling caller. Set `OTEL_TRACES_SAMPLER=parentbased_always_on`, or `tracer_provider.sampler` in the file, to restore the previous behavior. (#48)
+- Update `opentelemetry-instrumentation-all` to 0.103.0, `opentelemetry-config` to 0.2.1, and the OTLP exporters, `opentelemetry-metrics-sdk`, and `opentelemetry-propagator-xray` to their latest patch releases. The `http` instrumentation now records the `http.client.request.duration` metric. (#50)
+
 ## [0.2.1] - 2026-11-26
 
 ### Changed
