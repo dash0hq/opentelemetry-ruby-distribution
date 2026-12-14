@@ -4,13 +4,19 @@
 # SPDX-License-Identifier: Apache-2.0
 
 require 'test_helper'
+require 'json'
+require 'stringio'
+require 'uri'
 require 'dash0/opentelemetry'
+require_relative '../../../collector/fake_metadata_server'
 
 module Dash0
   module OpenTelemetry
     module DeclarativeConfig
       class ResourceDetectorsTest < Minitest::Test
         include TestHelpers
+
+        ECS_SCENARIO = File.expand_path('../../../fixtures/aws/ecs-fargate-service-task', __dir__)
 
         TRACER_PROVIDER_YAML = <<~YAML
           tracer_provider:
@@ -84,6 +90,125 @@ module Dash0
           assert_equal 'unknown_service', attributes['service.name']
         end
 
+        OPT_OUT_ENV = 'DASH0_AWS_RESOURCE_DETECTION'
+
+        def test_with_dash0_aws_appends_it_once_and_replaces_upstream_aws
+          names, stderr = capture_log(OPT_OUT_ENV => nil) do
+            ResourceDetectors.with_dash0_aws(%w[container aws dash0_aws dash0_kubernetes])
+          end
+
+          assert_equal ['container', ResourceDetectors::UPSTREAM_AWS_KEPT_ENTRY, 'dash0_kubernetes', 'dash0_aws'], names
+          assert_equal 1, stderr.lines.count
+          assert_includes stderr, 'names the upstream aws resource detector; using dash0_aws'
+        end
+
+        def test_with_dash0_aws_adds_it_to_an_empty_list
+          names, stderr = capture_log(OPT_OUT_ENV => nil) { ResourceDetectors.with_dash0_aws([]) }
+
+          assert_equal ['dash0_aws'], names
+          assert_empty stderr
+        end
+
+        def test_with_dash0_aws_turned_off_drops_it_and_keeps_upstream_aws
+          names, stderr = capture_log(OPT_OUT_ENV => 'false') do
+            ResourceDetectors.with_dash0_aws(%w[aws dash0_aws container])
+          end
+
+          assert_equal %w[aws container], names
+          assert_equal 1, stderr.lines.count
+          assert_includes stderr, 'names dash0_aws, but DASH0_AWS_RESOURCE_DETECTION=false turns it off'
+        end
+
+        def test_dash0_aws_runs_without_being_named
+          result = boot_on_ecs(<<~YAML)
+            resource:
+              detection/development:
+                detectors:
+                  - container: {}
+          YAML
+
+          assert_equal 'aws_ecs', result[:attributes]['cloud.platform']
+          assert_equal ecs_expected['aws.ecs.task.arn'], result[:attributes]['aws.ecs.task.arn']
+        end
+
+        def test_dash0_aws_runs_without_a_detection_section
+          result = boot_on_ecs('resource: {}')
+
+          assert_equal 'aws_ecs', result[:attributes]['cloud.platform']
+        end
+
+        def test_dash0_aws_runs_without_a_resource_section
+          result = boot_on_ecs('')
+
+          assert_equal 'aws_ecs', result[:attributes]['cloud.platform']
+          assert_equal 'unknown_service', result[:attributes]['service.name']
+        end
+
+        def test_attributes_set_in_the_file_win_over_dash0_aws
+          result = boot_on_ecs(<<~YAML)
+            resource:
+              attributes:
+                - name: cloud.region
+                  value: from-file
+              attributes_list: aws.ecs.task.family=from-list
+          YAML
+
+          assert_equal 'from-file', result[:attributes]['cloud.region']
+          assert_equal 'from-list', result[:attributes]['aws.ecs.task.family']
+          assert_equal 'aws_ecs', result[:attributes]['cloud.platform']
+        end
+
+        def test_detection_filters_apply_to_dash0_aws
+          result = boot_on_ecs(<<~YAML)
+            resource:
+              detection/development:
+                attributes:
+                  excluded:
+                    - aws.log.*
+          YAML
+
+          assert_empty result[:attributes].keys.grep(/\Aaws\.log\./)
+          assert_equal 'aws_ecs', result[:attributes]['cloud.platform']
+        end
+
+        def test_upstream_aws_in_the_file_runs_as_dash0_aws
+          result = boot_on_ecs(<<~YAML)
+            resource:
+              detection/development:
+                detectors:
+                  - aws: {}
+          YAML
+
+          assert_equal 'aws_ecs', result[:attributes]['cloud.platform']
+          assert_equal 1, result[:stderr].scan('names the upstream aws resource detector').count
+        end
+
+        def test_opt_out_wins_over_a_file_that_names_dash0_aws
+          result = boot_on_ecs(<<~YAML, OPT_OUT_ENV => 'false')
+            resource:
+              detection/development:
+                detectors:
+                  - dash0_aws: {}
+          YAML
+
+          assert_empty result[:attributes].keys.grep(/\A(cloud|aws)\./)
+          assert_empty result[:requests]
+          assert_includes result[:stderr], 'names dash0_aws, but DASH0_AWS_RESOURCE_DETECTION=false turns it off'
+          refute_includes result[:stderr], 'unknown resource detector'
+        end
+
+        def test_opt_out_leaves_upstream_aws_as_configured
+          result = boot_on_ecs(<<~YAML, OPT_OUT_ENV => 'false')
+            resource:
+              detection/development:
+                detectors:
+                  - aws: {}
+          YAML
+
+          assert_empty result[:attributes].keys.grep(/\A(cloud|aws)\./)
+          refute_includes result[:stderr], 'names the upstream aws resource detector'
+        end
+
         def test_install_skips_an_unsupported_opentelemetry_config
           result = run_in_subprocess do
             require 'stringio'
@@ -106,6 +231,59 @@ module Dash0
         end
 
         private
+
+        # Runs the block with the given environment and returns its result and
+        # what it logged.
+        def capture_log(env, &)
+          stderr = StringIO.new
+          original = $stderr
+          $stderr = stderr
+          result = with_env(env, &)
+          [result, stderr.string]
+        ensure
+          $stderr = original
+        end
+
+        def ecs_expected
+          @ecs_expected ||= JSON.parse(File.read(File.join(ECS_SCENARIO, 'expected.json')))
+        end
+
+        # Boots from a configuration file with the given resource section on a
+        # fake ECS task, and returns the resource attributes, what was logged,
+        # and the metadata requests made.
+        def boot_on_ecs(resource_yaml, env = {})
+          metadata = File.join(ECS_SCENARIO, 'ecs-metadata-v4')
+          server = FakeMetadataServer.new(
+            ecs: {
+              behavior: 'answers',
+              container: File.read(File.join(metadata, 'container.json')),
+              task: File.read(File.join(metadata, 'task.json'))
+            },
+            imds: nil
+          )
+          base_url = server.start
+          path = write_config_file("file_format: \"1.0\"\n#{resource_yaml}\n#{TRACER_PROVIDER_YAML}")
+          scenario_env = JSON.parse(File.read(File.join(ECS_SCENARIO, 'env.json')))
+          uri = base_url + URI(scenario_env['ECS_CONTAINER_METADATA_URI_V4']).path
+          child_env = {
+            'OTEL_CONFIG_FILE' => path,
+            'ECS_CONTAINER_METADATA_URI_V4' => uri,
+            'KUBERNETES_SERVICE_HOST' => nil,
+            'AWS_LAMBDA_FUNCTION_NAME' => nil,
+            OPT_OUT_ENV => nil
+          }.merge(env)
+
+          result = run_in_subprocess(child_env) do
+            $stderr = StringIO.new
+            require 'dash0-opentelemetry'
+            { attributes: ::OpenTelemetry.tracer_provider.resource.attribute_enumerator.to_h, stderr: $stderr.string }
+          end
+
+          refute result[:error], result[:error]
+          result.merge(requests: server.requests)
+        ensure
+          server&.stop
+        end
 
         # Boots from a configuration file with the given resource section and
         # returns the tracer provider's resource attributes.
