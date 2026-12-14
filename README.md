@@ -50,7 +50,8 @@ On startup the distribution:
 - adds resource attributes: the upstream defaults (process, SDK, and any
   `OTEL_SERVICE_NAME` / `OTEL_RESOURCE_ATTRIBUTES`), the container detector
   (`container.id`), a Kubernetes pod-uid detector (`k8s.pod.uid`), a service-name
-  fallback (`service.name`), and the distribution identity
+  fallback (`service.name`), an AWS detector (`cloud.*`, and `host.*` on EC2 or
+  `aws.ecs.*` on ECS), and the distribution identity
   (`telemetry.distro.name = dash0-ruby`, `telemetry.distro.version`).
 
 ## Configuration
@@ -66,6 +67,7 @@ also be configured with a declarative configuration file (see below).
 | `DASH0_OTEL_COLLECTOR_BASE_URL` | **Required** unless a configuration file is used (see [Declarative configuration](#declarative-configuration)). Base URL of the OpenTelemetry collector to export to; each signal is sent to `<base>/v1/{traces,metrics,logs}`. If neither is set, the distribution stands down and exports nothing. (The Dash0 operator sets this for you.) |
 | `DASH0_DISABLE` | Set to `true` to disable the distribution entirely. |
 | `DASH0_AUTOMATIC_SERVICE_NAME` | Set to `false` to opt out of the automatic `service.name` fallback (see below). |
+| `DASH0_AWS_RESOURCE_DETECTION` | Set to `false` to turn off AWS resource detection, which is on by default on EC2 and ECS, with or without a configuration file. See [docs/configuration.md](docs/configuration.md#aws-resource-detection). |
 | `DASH0_BOOTSTRAP_SPAN` | If set to a non-empty string, a single internal span with that name is emitted immediately at startup. Useful for confirming the distribution is active. |
 | `DASH0_FLUSH_ON_SIGTERM_SIGINT` | Set to `true` to install SIGTERM/SIGINT handlers that flush pending telemetry (timeboxed) before re-raising the signal. Do not use if the application installs its own handlers for these signals. |
 | `DASH0_FLUSH_ON_EXIT` | Telemetry is flushed on normal process exit by default (via an `at_exit` hook). Set to `false` to disable this. |
@@ -125,7 +127,8 @@ to configure the SDK from the file instead of environment variables. When
 `OTEL_EXPORTER_OTLP_ENDPOINT`, which the file can reference, and other `OTEL_*`
 variables only apply when the file references them with `${VARIABLE}`
 substitution. The file can name the `dash0_distribution`, `dash0_kubernetes`,
-and `dash0_service_name` resource detectors. See
+and `dash0_service_name` resource detectors; `dash0_aws` runs without being
+named. See
 [docs/configuration.md](docs/configuration.md#declarative-configuration) for an
 example and details.
 
