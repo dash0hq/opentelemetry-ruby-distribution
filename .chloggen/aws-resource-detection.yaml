@@ -6,4 +6,4 @@ change_type: added
 note: Detect AWS resource attributes on EC2 and ECS by default with the `dash0_aws` detector; set `DASH0_AWS_RESOURCE_DETECTION=false` to turn it off.
 
 # The GitHub issue and/or pull request number(s) this change relates to, e.g. [8].
-issues: []
+issues: [52]
