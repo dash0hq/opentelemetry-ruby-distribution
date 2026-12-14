@@ -5,6 +5,7 @@
 
 require 'dash0/opentelemetry/version'
 require 'dash0/opentelemetry/environment'
+require 'dash0/opentelemetry/resource/aws'
 require 'dash0/opentelemetry/resource/distribution'
 require 'dash0/opentelemetry/resource/kubernetes_pod'
 require 'dash0/opentelemetry/resource/service_name_fallback'

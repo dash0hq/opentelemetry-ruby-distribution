@@ -8,7 +8,7 @@ require 'json'
 require 'uri'
 require 'dash0/opentelemetry/resource/aws/detection'
 require 'dash0/opentelemetry/resource/aws/metadata_client'
-require_relative 'fake_metadata_server'
+require_relative '../../../../collector/fake_metadata_server'
 
 module Dash0
   module OpenTelemetry

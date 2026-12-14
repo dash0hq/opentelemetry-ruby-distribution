@@ -175,14 +175,19 @@ module Dash0
 
       # Builds the resource merged onto the SDK's default resource (process, SDK,
       # and service-name-from-env attributes) by the configurator. Beyond the
-      # distro identity, this runs the upstream container detector plus the two
+      # distro identity, this runs the upstream container detector plus the
       # custom Dash0 detectors. On key conflicts the later `merge` argument wins;
       # distro attributes are applied last so they always take effect.
+      # `dash0_aws` runs after the generic detectors and leaves out the keys
+      # OTEL_RESOURCE_ATTRIBUTES sets, which the configurator would otherwise
+      # overwrite with it.
       def build_resource
+        aws = Resource::Aws.detect(except: Resource::Aws.resource_attribute_keys_from_env)
         ::OpenTelemetry::SDK::Resources::Resource.create({})
                                                  .merge(::OpenTelemetry::Resource::Detector::Container.detect)
                                                  .merge(Resource::KubernetesPod.detect)
                                                  .merge(Resource::ServiceNameFallback.detect)
+                                                 .merge(aws)
                                                  .merge(Resource::Distribution.detect)
       end
     end

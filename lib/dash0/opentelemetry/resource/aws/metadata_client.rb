@@ -4,7 +4,6 @@
 # SPDX-License-Identifier: Apache-2.0
 
 require 'json'
-require 'net/http'
 require 'timeout'
 require 'uri'
 
@@ -85,6 +84,8 @@ module Dash0
             remaining = deadline - now
             raise Error, "deadline passed before #{url}" if remaining <= 0
 
+            # Loaded here so that off AWS the application does not load it for us.
+            require 'net/http'
             uri = URI(url)
             http = Net::HTTP.new(uri.hostname, uri.port, nil)
             http.use_ssl = uri.scheme == 'https'

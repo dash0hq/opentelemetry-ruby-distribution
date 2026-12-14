@@ -1,0 +1,103 @@
+# frozen_string_literal: true
+
+# SPDX-FileCopyrightText: Copyright 2026 Dash0 Inc.
+# SPDX-License-Identifier: Apache-2.0
+
+require 'json'
+require 'socket'
+
+# Serves one AWS fixture scenario's ECS task metadata and IMDS responses on a
+# loopback port, as the fixtures' layout in oss-internal describes, and records every
+# request.
+class FakeMetadataServer
+  attr_reader :requests
+
+  # @param ecs [Hash, nil] `behavior:` 'answers' (with `container:` and
+  #   `task:` bodies), 'error' (with `status:`) or 'timeout'
+  # @param imds [Hash, nil] the parsed imds.json
+  def initialize(ecs:, imds:)
+    @ecs = ecs
+    @imds = imds
+    @requests = []
+    @held = []
+    @mutex = Mutex.new
+    @server = TCPServer.new('127.0.0.1', 0)
+  end
+
+  def start
+    @thread = Thread.new { accept_loop }
+    "http://127.0.0.1:#{@server.addr[1]}"
+  end
+
+  def stop
+    @server.close
+    @thread&.kill
+    @mutex.synchronize { @held.each { |socket| socket.close unless socket.closed? } }
+  end
+
+  private
+
+  def accept_loop
+    loop do
+      socket = @server.accept
+      Thread.new(socket) { |client| handle(client) }
+    end
+  rescue IOError, SystemCallError
+    nil
+  end
+
+  def handle(socket)
+    method, path, headers = read_request(socket)
+    @mutex.synchronize { @requests << "#{method} #{path}" }
+    status, body = response_for(method, path, headers)
+    if status.nil?
+      # Accept the connection and never answer.
+      @mutex.synchronize { @held << socket }
+      return
+    end
+    socket.write("HTTP/1.1 #{status} X\r\nContent-Length: #{body.bytesize}\r\nConnection: close\r\n\r\n#{body}")
+    socket.close
+  rescue IOError, SystemCallError
+    nil
+  end
+
+  def read_request(socket)
+    method, path = socket.gets.to_s.split
+    headers = {}
+    while (line = socket.gets) && line != "\r\n"
+      name, value = line.split(':', 2)
+      headers[name.strip.downcase] = value.to_s.strip
+    end
+    length = headers['content-length'].to_i
+    socket.read(length) if length.positive?
+    [method, path, headers]
+  end
+
+  # Returns the status and body, or nil to never answer.
+  def response_for(method, path, headers)
+    return ecs_response(path) if path.start_with?('/v4/') && @ecs
+    return imds_response(method, path, headers) if path.start_with?('/latest/') && @imds
+
+    [404, '']
+  end
+
+  def ecs_response(path)
+    case @ecs[:behavior]
+    when 'timeout' then nil
+    when 'error' then [@ecs[:status], '']
+    else [200, path.end_with?('/task') ? @ecs[:task] : @ecs[:container]]
+    end
+  end
+
+  def imds_response(method, path, headers)
+    return nil if @imds['behavior'] == 'timeout'
+    return [200, @imds['token']] if method == 'PUT' && path == '/latest/api/token'
+
+    route = @imds.fetch('routes', {})[path]
+    if method == 'GET' && !route.nil? && headers['x-aws-ec2-metadata-token'] == @imds['token']
+      return [200, route.is_a?(String) ? route : JSON.generate(route)]
+    end
+
+    [404, '']
+  end
+end
