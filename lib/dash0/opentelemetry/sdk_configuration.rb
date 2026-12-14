@@ -26,6 +26,11 @@ module Dash0
       DEFAULT_PROPAGATORS = 'tracecontext,baggage,xray'
       PROPAGATORS_ENV = 'OTEL_PROPAGATORS'
 
+      # When OTEL_TRACES_SAMPLER is unset, every span is recorded (always_on)
+      # instead of the SDK default parentbased_always_on, so an unsampled
+      # incoming parent does not make this process drop its spans.
+      TRACES_SAMPLER_ENV = 'OTEL_TRACES_SAMPLER'
+
       # DASH0_DEBUG_PRINT_SPANS=true additionally prints every span to stdout.
       DEBUG_PRINT_SPANS_ENV = 'DASH0_DEBUG_PRINT_SPANS'
 
@@ -59,6 +64,7 @@ module Dash0
           c.resource = resource
           c.propagators = default_propagators unless Environment.present?(PROPAGATORS_ENV)
         end
+        default_sampler_to_always_on
 
         install_debug_span_printer if Environment.opted_in?(DEBUG_PRINT_SPANS_ENV)
       end
@@ -97,6 +103,20 @@ module Dash0
           ::OpenTelemetry::Baggage::Propagation.text_map_propagator,
           ::OpenTelemetry::Propagator::XRay.text_map_propagator
         ]
+      end
+
+      # Set on the tracer provider rather than in ENV, like the propagators, so
+      # child processes do not inherit it. The SDK configurator has no sampler
+      # setting, and no span is started between `configure` and this call.
+      # Skipped when `configure` installed no SDK tracer provider, as with
+      # OTEL_SDK_DISABLED=true.
+      def default_sampler_to_always_on
+        return if Environment.present?(TRACES_SAMPLER_ENV)
+
+        tracer_provider = ::OpenTelemetry.tracer_provider
+        return unless tracer_provider.is_a?(::OpenTelemetry::SDK::Trace::TracerProvider)
+
+        tracer_provider.sampler = ::OpenTelemetry::SDK::Trace::Samplers::ALWAYS_ON
       end
 
       def require_sdk_gems

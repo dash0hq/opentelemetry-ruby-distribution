@@ -1,0 +1,9 @@
+# One of: added, changed, deprecated, removed, fixed, security
+# (matches a Keep a Changelog https://keepachangelog.com/en/1.1.0/ section)
+change_type: changed
+
+# A short, user-facing description of the change, as it should read in CHANGELOG.md.
+note: Default the trace sampler to `always_on`, under environment configuration and in a configuration file that declares no sampler, so spans are recorded even when an incoming `traceparent` is not sampled. This raises span volume for services behind a sampling caller; set `OTEL_TRACES_SAMPLER`, or `tracer_provider.sampler` in the file, to override.
+
+# The GitHub issue and/or pull request number(s) this change relates to, e.g. [8].
+issues: [48]
