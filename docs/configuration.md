@@ -10,6 +10,7 @@ The distribution is configured through environment variables, or through a [decl
 | `DASH0_OTEL_COLLECTOR_BASE_URL` | **Required** unless a [configuration file](#declarative-configuration) is used. Base URL of the OpenTelemetry collector. Each signal is exported to `<base>/v1/{traces,metrics,logs}`. If neither is set, the distribution stands down and exports nothing. |
 | `DASH0_DISABLE` | Set to `true` to disable the distribution entirely. |
 | `DASH0_AUTOMATIC_SERVICE_NAME` | Set to `false` to opt out of the automatic `service.name` fallback (see below). |
+| `DASH0_AWS_RESOURCE_DETECTION` | Set to `false` to turn off [AWS resource detection](#aws-resource-detection), which is on by default. |
 | `DASH0_BOOTSTRAP_SPAN` | If set to a non-empty string, a span with that name is emitted once at startup. Useful for confirming the distribution is active. |
 | `DASH0_FLUSH_ON_SIGTERM_SIGINT` | Set to `true` to install SIGTERM/SIGINT handlers that flush pending telemetry before re-raising the signal. Do not use if the application already installs handlers for these signals. |
 | `DASH0_FLUSH_ON_EXIT` | Telemetry is flushed on process exit by default (via an `at_exit` hook). Set to `false` to disable. |
@@ -50,6 +51,30 @@ Known wrappers (`bundle`, `puma`, `rackup`, `rails`, `sidekiq`, and others) are 
 When none of these sources yields a useful name, the distribution leaves `service.name` unset and the SDK's `unknown_service` default stands.
 
 The fallback is skipped entirely when `OTEL_SERVICE_NAME` is set, when `service.name` appears in `OTEL_RESOURCE_ATTRIBUTES`, or when `DASH0_AUTOMATIC_SERVICE_NAME=false`.
+
+## AWS resource detection
+
+On AWS, the distribution adds resource attributes that describe where the application runs: `cloud.provider`, `cloud.platform`, `cloud.region`, `cloud.availability_zone` and `cloud.account.id`, and more depending on the platform.
+This is on by default, with or without a configuration file.
+See [Resource detection](resource-detection#aws) for the attributes on each platform.
+
+- On EC2, it reads the DMI files in `/sys/class/dmi/id` and `/run/cloud-init/instance-data.json`, and asks the instance metadata service (IMDSv2) only for what those files lack.
+  It sets `host.id` to the instance ID and `host.name` to its hostname, along with `host.type`, `host.image.id` and `cloud.resource_id`.
+  With `AWS_EC2_METADATA_DISABLED=true`, it does not call IMDS.
+- On ECS, it calls the task metadata endpoint and sets the `aws.ecs.*` and `container.*` attributes, `cloud.resource_id` (the container ARN), `aws.ecs.service.name` for a task that a service launched, and the `aws.log.*` attributes for a container that uses the `awslogs` log driver.
+- On Lambda, and on Kubernetes including EKS, it adds nothing.
+  On EKS, the Dash0 operator sets these attributes.
+- Anywhere else, it adds nothing and makes no network call.
+
+The metadata calls happen during startup, without retries, and give up after one second.
+
+Attributes set with `OTEL_RESOURCE_ATTRIBUTES`, or in a configuration file, take precedence.
+A configuration file that names the upstream `aws` resource detector gets the distribution's detector in place of the upstream EC2, ECS and EKS detectors, keeps the upstream Lambda detector, and logs a line saying so.
+The upstream detectors come from the `opentelemetry-resource-detector-aws` gem, which the distribution does not bundle.
+
+Set `DASH0_AWS_RESOURCE_DETECTION=false` to turn this off.
+An `aws` entry in a configuration file then runs the upstream detectors as named.
+The variable also wins over a configuration file that names the `dash0_aws` detector: the distribution drops that entry and logs a warning.
 
 ## Declarative configuration
 
@@ -108,7 +133,7 @@ The `tracecontext,baggage,xray` default does not apply; list `xray` in the file 
 When the file has a `tracer_provider` section without a `sampler`, the distribution sets the sampler to `always_on`, as it does under environment configuration.
 To follow the caller's sampling decision instead, declare a sampler in the file, e.g. `parent_based: { root: { always_on: {} } }` under `tracer_provider.sampler`.
 
-These distribution settings still apply with a configuration file: `DASH0_DISABLE`, `DASH0_AUTOMATIC_SERVICE_NAME`, `DASH0_BOOTSTRAP_SPAN`, `DASH0_FLUSH_ON_SIGTERM_SIGINT`, `DASH0_FLUSH_ON_EXIT`, `DASH0_DEBUG`, and `OTEL_RUBY_ENABLED_INSTRUMENTATIONS`.
+These distribution settings still apply with a configuration file: `DASH0_DISABLE`, `DASH0_AUTOMATIC_SERVICE_NAME`, `DASH0_AWS_RESOURCE_DETECTION`, `DASH0_BOOTSTRAP_SPAN`, `DASH0_FLUSH_ON_SIGTERM_SIGINT`, `DASH0_FLUSH_ON_EXIT`, `DASH0_DEBUG`, and `OTEL_RUBY_ENABLED_INSTRUMENTATIONS`.
 `DASH0_DEBUG_PRINT_SPANS` does not apply; add a `console: {}` exporter to the file instead.
 
 If the file cannot be loaded, the distribution logs an error and the application keeps running without telemetry.
@@ -121,11 +146,14 @@ A configuration file can name these resource detectors under `resource.detection
 | Detector | Description |
 | --- | --- |
 | `container` | Adds `container.id`. |
+| `dash0_aws` | Adds the [AWS](resource-detection#aws) attributes. Runs after every other detector without being named, unless `DASH0_AWS_RESOURCE_DETECTION=false` is set. |
 | `dash0_distribution` | Adds `telemetry.distro.name` and `telemetry.distro.version`. |
 | `dash0_kubernetes` | Adds `k8s.pod.uid`. |
 | `dash0_service_name` | Applies the [automatic service name](#automatic-service-name) when the file sets no `service.name`, or sets it to `unknown_service`. Uses `OTEL_SERVICE_NAME` if it is set. |
 
 Attributes the file sets explicitly take precedence over detected ones.
+The `included` and `excluded` attribute filters under `detection/development` apply to `dash0_aws` too.
+An `aws` entry runs as `dash0_aws` plus the upstream Lambda detector, unless `DASH0_AWS_RESOURCE_DETECTION=false` is set.
 Other detector names, including `host`, `process`, and `service`, are skipped with a warning.
 Process attributes are always included.
 
