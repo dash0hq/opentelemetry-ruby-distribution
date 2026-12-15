@@ -55,7 +55,7 @@ It then uses `OTEL_SERVICE_NAME` if set, and ignores `OTEL_RESOURCE_ATTRIBUTES`.
 
 ### AWS
 
-The `Aws` detector runs after the container, Kubernetes pod UID and service name fallback detectors.
+The `dash0_aws` detector runs after the container, Kubernetes pod UID and service name fallback detectors.
 It decides where it runs from local files and environment variables only, and checks in this order:
 
 1. **Kubernetes**: `/etc/hosts` starts with the kubelet's `# Kubernetes-managed hosts file` header, or `KUBERNETES_SERVICE_HOST` is set.
