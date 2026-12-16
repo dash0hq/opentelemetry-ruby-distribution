@@ -178,16 +178,17 @@ module Dash0
       # distro identity, this runs the upstream container detector plus the
       # custom Dash0 detectors. On key conflicts the later `merge` argument wins;
       # distro attributes are applied last so they always take effect.
-      # `dash0_aws` runs after the generic detectors and leaves out the keys
-      # OTEL_RESOURCE_ATTRIBUTES sets, which the configurator would otherwise
-      # overwrite with it.
+      # `dash0_aws` and `dash0_gcp` run after the generic detectors and leave out
+      # the keys OTEL_RESOURCE_ATTRIBUTES sets, which the configurator would
+      # otherwise overwrite with them.
       def build_resource
-        aws = Resource::Aws.detect(except: Resource::Cloud.resource_attribute_keys_from_env)
+        user_keys = Resource::Cloud.resource_attribute_keys_from_env
         ::OpenTelemetry::SDK::Resources::Resource.create({})
                                                  .merge(::OpenTelemetry::Resource::Detector::Container.detect)
                                                  .merge(Resource::KubernetesPod.detect)
                                                  .merge(Resource::ServiceNameFallback.detect)
-                                                 .merge(aws)
+                                                 .merge(Resource::Aws.detect(except: user_keys))
+                                                 .merge(Resource::Gcp.detect(except: user_keys))
                                                  .merge(Resource::Distribution.detect)
       end
     end
