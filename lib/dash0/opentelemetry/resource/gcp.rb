@@ -26,6 +26,13 @@ module Dash0
           !Environment.opted_out?(OPT_OUT_ENV)
         end
 
+        # Whether `dash0_gcp` takes the place of the upstream
+        # `google_cloud_platform` detector: while it is on, except on the GCP
+        # platforms it leaves to upstream.
+        def replaces_upstream?
+          enabled? && !Detection.out_of_scope?(ENV.to_h)
+        end
+
         # Detects the GCP resource. Empty when turned off. Never raises.
         #
         # @param except [Array<String>] attribute keys to leave out

@@ -91,15 +91,21 @@ module Dash0
           def platform(root:, env:)
             set = ->(name) { !present(env[name]).nil? }
             return :kubernetes if kubernetes?(root, env)
-            if (set.call('FUNCTION_TARGET') && !set.call('K_CONFIGURATION')) ||
-               set.call('GAE_SERVICE') || set.call('CLOUD_RUN_WORKER_POOL')
-              return :out_of_scope
-            end
+            return :out_of_scope if out_of_scope?(env)
             return :cloud_run_job if set.call('CLOUD_RUN_JOB')
             return :cloud_run_service if set.call('K_SERVICE') && set.call('K_CONFIGURATION')
             return :compute_engine if present(read_file(root, PRODUCT_NAME_FILE))&.start_with?('Google')
 
             nil
+          end
+
+          # Whether the variables say Cloud Functions (1st gen), App Engine or a
+          # Cloud Run worker pool, which `dash0_gcp` leaves to the upstream
+          # detector.
+          def out_of_scope?(env)
+            set = ->(name) { !present(env[name]).nil? }
+            (set.call('FUNCTION_TARGET') && !set.call('K_CONFIGURATION')) ||
+              set.call('GAE_SERVICE') || set.call('CLOUD_RUN_WORKER_POOL')
           end
 
           def detect_cloud_run(env, metadata, collection, from_env)
