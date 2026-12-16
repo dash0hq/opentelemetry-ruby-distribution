@@ -6,4 +6,4 @@ change_type: added
 note: Detect GCP resource attributes on Compute Engine and Cloud Run by default with the `dash0_gcp` detector; set `DASH0_GCP_RESOURCE_DETECTION=false` to turn it off.
 
 # The GitHub issue and/or pull request number(s) this change relates to, e.g. [8].
-issues: []
+issues: [54]
