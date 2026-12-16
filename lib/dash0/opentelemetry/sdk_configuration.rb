@@ -182,7 +182,7 @@ module Dash0
       # OTEL_RESOURCE_ATTRIBUTES sets, which the configurator would otherwise
       # overwrite with it.
       def build_resource
-        aws = Resource::Aws.detect(except: Resource::Aws.resource_attribute_keys_from_env)
+        aws = Resource::Aws.detect(except: Resource::Cloud.resource_attribute_keys_from_env)
         ::OpenTelemetry::SDK::Resources::Resource.create({})
                                                  .merge(::OpenTelemetry::Resource::Detector::Container.detect)
                                                  .merge(Resource::KubernetesPod.detect)
