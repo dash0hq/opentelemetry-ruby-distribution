@@ -4,6 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 require 'json'
+require 'dash0/opentelemetry/resource/cloud'
 
 module Dash0
   module OpenTelemetry
@@ -25,7 +26,8 @@ module Dash0
         # injected, so tests run against a fake filesystem root and a fake
         # metadata endpoint.
         module Detection
-          KUBERNETES_HOSTS_HEADER = '# Kubernetes-managed hosts file'
+          extend Cloud
+
           DMI_DIRECTORY = '/sys/class/dmi/id'
           HYPERVISOR_UUID_FILE = '/sys/hypervisor/uuid'
           INSTANCE_DATA_FILE = '/run/cloud-init/instance-data.json'
@@ -76,13 +78,6 @@ module Dash0
             {}
           rescue StandardError
             {}
-          end
-
-          def kubernetes?(root, env)
-            return true if present(env['KUBERNETES_SERVICE_HOST'])
-
-            hosts = read_file(root, '/etc/hosts')
-            !hosts.nil? && hosts.start_with?(KUBERNETES_HOSTS_HEADER)
           end
 
           def read_dmi(root)
@@ -303,12 +298,6 @@ module Dash0
             segments.length > 1 ? present(segments.last) : nil
           end
 
-          def read_file(root, absolute_path)
-            File.read(File.join(root, absolute_path), encoding: 'utf-8')
-          rescue StandardError
-            nil
-          end
-
           # Digs through nested hashes, returning nil where a level is not a hash.
           def dig(value, *keys)
             keys.reduce(value) { |current, key| current.is_a?(Hash) ? current[key] : nil }
@@ -318,11 +307,6 @@ module Dash0
             return value.to_s if value.is_a?(Integer)
 
             value.is_a?(String) ? present(value) : nil
-          end
-
-          def present(value)
-            stripped = value&.strip
-            stripped.nil? || stripped.empty? ? nil : stripped
           end
         end
       end

@@ -5,7 +5,7 @@
 
 require 'json'
 require 'timeout'
-require 'uri'
+require 'dash0/opentelemetry/resource/cloud/metadata_request'
 
 module Dash0
   module OpenTelemetry
@@ -23,9 +23,6 @@ module Dash0
           IDENTITY_DOCUMENT_PATH = '/latest/dynamic/instance-identity/document'
           HOSTNAME_PATH = '/latest/meta-data/hostname'
           PARTITION_PATH = '/latest/meta-data/services/partition'
-
-          # Raised when a call fails or the deadline passes.
-          class Error < StandardError; end
 
           def initialize(timeout: DEFAULT_TIMEOUT)
             @timeout = timeout
@@ -76,33 +73,11 @@ module Dash0
             Timeout.timeout(@timeout) { yield(now + @timeout) }
           end
 
-          # Sends one request and returns the response body.
-          #
-          # @raise [StandardError] on a non-2xx status, a network error, or when
-          #   the deadline passes
-          def request(method, url, headers, deadline)
-            remaining = deadline - now
-            raise Error, "deadline passed before #{url}" if remaining <= 0
-
-            # Loaded here so that off AWS the application does not load it for us.
-            require 'net/http'
-            uri = URI(url)
-            http = Net::HTTP.new(uri.hostname, uri.port, nil)
-            http.use_ssl = uri.scheme == 'https'
-            http.open_timeout = remaining
-            http.read_timeout = remaining
-            http.write_timeout = remaining
-            http.max_retries = 0
-            request = (method == :put ? Net::HTTP::Put : Net::HTTP::Get).new(uri, headers)
-            response = http.start { |connection| connection.request(request) }
-            raise Error, "#{url} returned #{response.code}" unless response.is_a?(Net::HTTPSuccess)
-
-            response.body.to_s
+          def request(...)
+            Cloud::MetadataRequest.call(...)
           end
 
-          def now
-            Process.clock_gettime(Process::CLOCK_MONOTONIC)
-          end
+          def now = Cloud::MetadataRequest.now
         end
       end
     end
