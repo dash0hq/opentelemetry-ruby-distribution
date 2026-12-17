@@ -32,6 +32,9 @@ module Dash0
           # @return [Hash{String => String}] the body of each path that answered
           #   before the deadline
           def get(base_url, paths)
+            # Loaded before the threads start, so a thread killed at the deadline
+            # can't leave it half loaded.
+            require 'net/http'
             deadline = Cloud::MetadataRequest.now + @timeout
             threads = paths.to_h do |path|
               [path, Thread.new { fetch("#{base_url}/computeMetadata/v1/#{path}", deadline) }]
