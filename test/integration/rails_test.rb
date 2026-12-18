@@ -28,6 +28,11 @@ module Dash0
 
           assert_includes collector.span_scope_names, 'OpenTelemetry::Instrumentation::Rack'
           assert_includes collector.span_names, 'GET /hello'
+
+          server_span = collector.spans.find { |span| span.kind == :SPAN_KIND_SERVER }
+          user_agent = server_span.attributes.find { |kv| kv.key == 'user_agent.original' }&.value&.string_value
+
+          assert_equal 'dash0-rails-smoke/1.0', user_agent
         end
       end
     end
