@@ -35,5 +35,5 @@ end
 
 Rails.application.initialize!
 
-status, = RailsSmokeApp.call(Rack::MockRequest.env_for('/hello'))
+status, = RailsSmokeApp.call(Rack::MockRequest.env_for('/hello', 'HTTP_USER_AGENT' => 'dash0-rails-smoke/1.0'))
 warn "rails-smoke: GET /hello -> #{status}"
