@@ -36,15 +36,6 @@ module Dash0
           Dash0::OpenTelemetry.log_debug("AWS resource detection failed: #{e.message}")
           ::OpenTelemetry::SDK::Resources::Resource.create({})
         end
-
-        # Returns the keys OTEL_RESOURCE_ATTRIBUTES sets, parsed as the SDK
-        # parses them.
-        def resource_attribute_keys_from_env
-          ENV.fetch('OTEL_RESOURCE_ATTRIBUTES', '').split(',').filter_map do |pair|
-            key, value = pair.split('=')
-            key unless key.nil? || value.nil? || value.empty?
-          end
-        end
       end
     end
   end

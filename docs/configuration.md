@@ -11,6 +11,7 @@ The distribution is configured through environment variables, or through a [decl
 | `DASH0_DISABLE` | Set to `true` to disable the distribution entirely. |
 | `DASH0_AUTOMATIC_SERVICE_NAME` | Set to `false` to opt out of the automatic `service.name` fallback (see below). |
 | `DASH0_AWS_RESOURCE_DETECTION` | Set to `false` to turn off [AWS resource detection](#aws-resource-detection), which is on by default. |
+| `DASH0_GCP_RESOURCE_DETECTION` | Set to `false` to turn off [GCP resource detection](#gcp-resource-detection), which is on by default. |
 | `DASH0_BOOTSTRAP_SPAN` | If set to a non-empty string, a span with that name is emitted once at startup. Useful for confirming the distribution is active. |
 | `DASH0_FLUSH_ON_SIGTERM_SIGINT` | Set to `true` to install SIGTERM/SIGINT handlers that flush pending telemetry before re-raising the signal. Do not use if the application already installs handlers for these signals. |
 | `DASH0_FLUSH_ON_EXIT` | Telemetry is flushed on process exit by default (via an `at_exit` hook). Set to `false` to disable. |
@@ -76,6 +77,30 @@ Set `DASH0_AWS_RESOURCE_DETECTION=false` to turn this off.
 An `aws` entry in a configuration file then runs the upstream detectors as named.
 The variable also wins over a configuration file that names the `dash0_aws` detector: the distribution drops that entry and logs a warning.
 
+## GCP resource detection
+
+On GCP, the distribution adds resource attributes that describe where the application runs: `cloud.provider`, `cloud.platform`, `cloud.region`, `cloud.account.id` and `cloud.resource_id`, and more depending on the platform.
+This is on by default, with or without a configuration file.
+See [Resource detection](resource-detection#gcp) for the attributes on each platform.
+
+- On Compute Engine, including in a container on a VM, it sets `cloud.availability_zone` and the `host.*` and `gcp.gce.*` attributes of the VM.
+- On Cloud Run services, functions and jobs, it sets the `faas.*` attributes, and on jobs the `gcp.cloud_run.job.*` attributes.
+- On Kubernetes including GKE, on Cloud Functions (1st gen), on App Engine, and on Cloud Run worker pools and instances, it adds nothing.
+  On GKE, the Dash0 operator sets these attributes.
+- Anywhere else, it adds nothing and makes no network call.
+
+On Compute Engine and Cloud Run, it calls the metadata server at `169.254.169.254`, or at `GCE_METADATA_HOST` if that is set.
+The calls happen during startup, all at once, without retries, and give up after one second.
+
+Attributes set with `OTEL_RESOURCE_ATTRIBUTES`, or in a configuration file, take precedence.
+A configuration file that names the upstream `google_cloud_platform` resource detector gets the distribution's detector in its place, and logs a line saying so.
+On Cloud Functions (1st gen), App Engine, Cloud Run worker pools and Cloud Run instances, the upstream detector runs as named.
+It comes from the `opentelemetry-resource-detector-google_cloud_platform` gem, which the distribution does not bundle.
+
+Set `DASH0_GCP_RESOURCE_DETECTION=false` to turn this off.
+A `google_cloud_platform` entry in a configuration file then runs the upstream detector as named.
+The variable also wins over a configuration file that names the `dash0_gcp` detector: the distribution drops that entry and logs a warning.
+
 ## Declarative configuration
 
 Instead of environment variables, the OpenTelemetry SDK can be configured with an OpenTelemetry [declarative configuration file](https://opentelemetry.io/docs/languages/sdk-configuration/declarative-configuration/) by setting `OTEL_CONFIG_FILE` to its path.
@@ -133,7 +158,7 @@ The `tracecontext,baggage,xray` default does not apply; list `xray` in the file 
 When the file has a `tracer_provider` section without a `sampler`, the distribution sets the sampler to `always_on`, as it does under environment configuration.
 To follow the caller's sampling decision instead, declare a sampler in the file, e.g. `parent_based: { root: { always_on: {} } }` under `tracer_provider.sampler`.
 
-These distribution settings still apply with a configuration file: `DASH0_DISABLE`, `DASH0_AUTOMATIC_SERVICE_NAME`, `DASH0_AWS_RESOURCE_DETECTION`, `DASH0_BOOTSTRAP_SPAN`, `DASH0_FLUSH_ON_SIGTERM_SIGINT`, `DASH0_FLUSH_ON_EXIT`, `DASH0_DEBUG`, and `OTEL_RUBY_ENABLED_INSTRUMENTATIONS`.
+These distribution settings still apply with a configuration file: `DASH0_DISABLE`, `DASH0_AUTOMATIC_SERVICE_NAME`, `DASH0_AWS_RESOURCE_DETECTION`, `DASH0_GCP_RESOURCE_DETECTION`, `DASH0_BOOTSTRAP_SPAN`, `DASH0_FLUSH_ON_SIGTERM_SIGINT`, `DASH0_FLUSH_ON_EXIT`, `DASH0_DEBUG`, and `OTEL_RUBY_ENABLED_INSTRUMENTATIONS`.
 `DASH0_DEBUG_PRINT_SPANS` does not apply; add a `console: {}` exporter to the file instead.
 
 If the file cannot be loaded, the distribution logs an error and the application keeps running without telemetry.
@@ -147,13 +172,15 @@ A configuration file can name these resource detectors under `resource.detection
 | --- | --- |
 | `container` | Adds `container.id`. |
 | `dash0_aws` | Adds the [AWS](resource-detection#aws) attributes. Runs after every other detector without being named, unless `DASH0_AWS_RESOURCE_DETECTION=false` is set. |
+| `dash0_gcp` | Adds the [GCP](resource-detection#gcp) attributes. Runs after every other detector, including `dash0_aws`, without being named, unless `DASH0_GCP_RESOURCE_DETECTION=false` is set. |
 | `dash0_distribution` | Adds `telemetry.distro.name` and `telemetry.distro.version`. |
 | `dash0_kubernetes` | Adds `k8s.pod.uid`. |
 | `dash0_service_name` | Applies the [automatic service name](#automatic-service-name) when the file sets no `service.name`, or sets it to `unknown_service`. Uses `OTEL_SERVICE_NAME` if it is set. |
 
 Attributes the file sets explicitly take precedence over detected ones.
-The `included` and `excluded` attribute filters under `detection/development` apply to `dash0_aws` too.
+The `included` and `excluded` attribute filters under `detection/development` apply to `dash0_aws` and `dash0_gcp` too.
 An `aws` entry runs as `dash0_aws` plus the upstream Lambda detector, unless `DASH0_AWS_RESOURCE_DETECTION=false` is set.
+A `google_cloud_platform` entry runs as `dash0_gcp`, unless `DASH0_GCP_RESOURCE_DETECTION=false` is set or the application runs on Cloud Functions (1st gen), App Engine, a Cloud Run worker pool or a Cloud Run instance.
 Other detector names, including `host`, `process`, and `service`, are skipped with a warning.
 Process attributes are always included.
 

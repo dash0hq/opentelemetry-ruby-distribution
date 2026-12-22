@@ -53,20 +53,6 @@ module Dash0
           assert_equal 'aws_ec2', attributes['cloud.platform']
         end
 
-        def test_resource_attribute_keys_from_env_parses_as_the_sdk_does
-          keys = with_env('OTEL_RESOURCE_ATTRIBUTES' => 'host.name=a, cloud.region=b,empty=,novalue,=x') do
-            Aws.resource_attribute_keys_from_env
-          end
-
-          assert_equal ['host.name', ' cloud.region', ''], keys
-        end
-
-        def test_resource_attribute_keys_from_env_without_the_variable
-          with_env('OTEL_RESOURCE_ATTRIBUTES' => nil) do
-            assert_empty Aws.resource_attribute_keys_from_env
-          end
-        end
-
         private
 
         # Runs the detector against a fixture's root and environment in a clean
