@@ -95,7 +95,8 @@ module Dash0
         GCP_SCENARIO = File.expand_path('../../../fixtures/gcp/cloud-run-service-gen2', __dir__)
         CLOUD_ENV = {
           OPT_OUT_ENV => nil, GCP_OPT_OUT_ENV => nil,
-          'FUNCTION_TARGET' => nil, 'GAE_SERVICE' => nil, 'CLOUD_RUN_WORKER_POOL' => nil
+          'FUNCTION_TARGET' => nil, 'GAE_SERVICE' => nil, 'CLOUD_RUN_WORKER_POOL' => nil,
+          'CLOUD_RUN_INSTANCE' => nil
         }.freeze
 
         def test_with_cloud_detectors_appends_them_once_and_replaces_upstream_aws
@@ -139,7 +140,7 @@ module Dash0
 
         def test_with_cloud_detectors_keeps_google_cloud_platform_on_out_of_scope_platforms
           [{ 'GAE_SERVICE' => 'default' }, { 'CLOUD_RUN_WORKER_POOL' => 'pool' },
-           { 'FUNCTION_TARGET' => 'handler' }].each do |platform_env|
+           { 'CLOUD_RUN_INSTANCE' => 'instance' }, { 'FUNCTION_TARGET' => 'handler' }].each do |platform_env|
             names, stderr = capture_log(CLOUD_ENV.merge(platform_env)) do
               ResourceDetectors.with_cloud_detectors(%w[google_cloud_platform])
             end

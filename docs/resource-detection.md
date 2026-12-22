@@ -99,7 +99,7 @@ It decides where it runs from local files and environment variables only, and ch
 
 1. **Kubernetes**: `/etc/hosts` starts with the kubelet's `# Kubernetes-managed hosts file` header, or `KUBERNETES_SERVICE_HOST` is set.
    The detector adds nothing, because the Dash0 operator sets the GCP attributes on GKE.
-2. **Cloud Functions (1st gen), App Engine, Cloud Run worker pools**: `FUNCTION_TARGET` is set without `K_CONFIGURATION`, or `GAE_SERVICE` or `CLOUD_RUN_WORKER_POOL` is set.
+2. **Cloud Functions (1st gen), App Engine, Cloud Run worker pools and instances**: `FUNCTION_TARGET` is set without `K_CONFIGURATION`, or `GAE_SERVICE`, `CLOUD_RUN_WORKER_POOL` or `CLOUD_RUN_INSTANCE` is set.
    The detector adds nothing.
 3. **Cloud Run job**: `CLOUD_RUN_JOB` is set.
 4. **Cloud Run service**: `K_SERVICE` and `K_CONFIGURATION` are set.
@@ -155,7 +155,7 @@ A configuration file can name these detectors:
 | `dash0_kubernetes` | `k8s.pod.uid`, when running in Kubernetes |
 | `dash0_service_name` | The service name described under [Service name fallback](#service-name-fallback) |
 | `aws` | Runs as `dash0_aws` plus the upstream Lambda detector, with a log line, unless `DASH0_AWS_RESOURCE_DETECTION=false` is set |
-| `google_cloud_platform` | Runs as `dash0_gcp`, with a log line, unless `DASH0_GCP_RESOURCE_DETECTION=false` is set. On Cloud Functions (1st gen), App Engine and Cloud Run worker pools it runs the upstream detector, from the `opentelemetry-resource-detector-google_cloud_platform` gem, which the distribution does not bundle |
+| `google_cloud_platform` | Runs as `dash0_gcp`, with a log line, unless `DASH0_GCP_RESOURCE_DETECTION=false` is set. On Cloud Functions (1st gen), App Engine, Cloud Run worker pools and Cloud Run instances it runs the upstream detector, from the `opentelemetry-resource-detector-google_cloud_platform` gem, which the distribution does not bundle |
 | `azure` | `cloud.*` attributes |
 
 The Ruby SDK has no `host`, `os`, `process` or `service` detectors.

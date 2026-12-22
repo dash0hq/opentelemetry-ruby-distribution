@@ -16,8 +16,8 @@ module Dash0
         # environment variables), in this order, and stops at the first match:
         #
         # 1. Kubernetes: add nothing, the Dash0 operator sets the attributes.
-        # 2. Cloud Functions (1st gen), App Engine, Cloud Run worker pools: add
-        #    nothing, the upstream GCP detector stays.
+        # 2. Cloud Functions (1st gen), App Engine, Cloud Run worker pools and
+        #    instances: add nothing, the upstream GCP detector stays.
         # 3. Cloud Run job.
         # 4. Cloud Run service, which includes Cloud Run functions.
         # 5. Compute Engine: the DMI product name starts with `Google`.
@@ -99,13 +99,13 @@ module Dash0
             nil
           end
 
-          # Whether the variables say Cloud Functions (1st gen), App Engine or a
-          # Cloud Run worker pool, which `dash0_gcp` leaves to the upstream
-          # detector.
+          # Whether the variables say Cloud Functions (1st gen), App Engine, a Cloud
+          # Run worker pool or a Cloud Run instance, which `dash0_gcp` leaves to the
+          # upstream detector.
           def out_of_scope?(env)
             set = ->(name) { !present(env[name]).nil? }
             (set.call('FUNCTION_TARGET') && !set.call('K_CONFIGURATION')) ||
-              set.call('GAE_SERVICE') || set.call('CLOUD_RUN_WORKER_POOL')
+              %w[GAE_SERVICE CLOUD_RUN_WORKER_POOL CLOUD_RUN_INSTANCE].any?(&set)
           end
 
           def detect_cloud_run(env, metadata, collection, from_env)

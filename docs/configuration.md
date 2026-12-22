@@ -85,7 +85,7 @@ See [Resource detection](resource-detection#gcp) for the attributes on each plat
 
 - On Compute Engine, including in a container on a VM, it sets `cloud.availability_zone` and the `host.*` and `gcp.gce.*` attributes of the VM.
 - On Cloud Run services, functions and jobs, it sets the `faas.*` attributes, and on jobs the `gcp.cloud_run.job.*` attributes.
-- On Kubernetes including GKE, on Cloud Functions (1st gen), on App Engine and on Cloud Run worker pools, it adds nothing.
+- On Kubernetes including GKE, on Cloud Functions (1st gen), on App Engine, and on Cloud Run worker pools and instances, it adds nothing.
   On GKE, the Dash0 operator sets these attributes.
 - Anywhere else, it adds nothing and makes no network call.
 
@@ -94,7 +94,7 @@ The calls happen during startup, all at once, without retries, and give up after
 
 Attributes set with `OTEL_RESOURCE_ATTRIBUTES`, or in a configuration file, take precedence.
 A configuration file that names the upstream `google_cloud_platform` resource detector gets the distribution's detector in its place, and logs a line saying so.
-On Cloud Functions (1st gen), App Engine and Cloud Run worker pools, the upstream detector runs as named.
+On Cloud Functions (1st gen), App Engine, Cloud Run worker pools and Cloud Run instances, the upstream detector runs as named.
 It comes from the `opentelemetry-resource-detector-google_cloud_platform` gem, which the distribution does not bundle.
 
 Set `DASH0_GCP_RESOURCE_DETECTION=false` to turn this off.
@@ -180,7 +180,7 @@ A configuration file can name these resource detectors under `resource.detection
 Attributes the file sets explicitly take precedence over detected ones.
 The `included` and `excluded` attribute filters under `detection/development` apply to `dash0_aws` and `dash0_gcp` too.
 An `aws` entry runs as `dash0_aws` plus the upstream Lambda detector, unless `DASH0_AWS_RESOURCE_DETECTION=false` is set.
-A `google_cloud_platform` entry runs as `dash0_gcp`, unless `DASH0_GCP_RESOURCE_DETECTION=false` is set or the application runs on Cloud Functions (1st gen), App Engine or a Cloud Run worker pool.
+A `google_cloud_platform` entry runs as `dash0_gcp`, unless `DASH0_GCP_RESOURCE_DETECTION=false` is set or the application runs on Cloud Functions (1st gen), App Engine, a Cloud Run worker pool or a Cloud Run instance.
 Other detector names, including `host`, `process`, and `service`, are skipped with a warning.
 Process attributes are always included.
 
