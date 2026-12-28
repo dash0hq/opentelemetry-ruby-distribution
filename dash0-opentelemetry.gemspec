@@ -27,16 +27,16 @@ Gem::Specification.new do |spec|
   spec.required_ruby_version = '>= 3.3'
 
   # Upstream OpenTelemetry building blocks.
-  spec.add_dependency 'opentelemetry-config', '~> 0.2.0'
+  spec.add_dependency 'opentelemetry-config', '>= 0.2', '< 0.4'
   spec.add_dependency 'opentelemetry-exporter-otlp', '~> 0.37.0'
   spec.add_dependency 'opentelemetry-exporter-otlp-logs', '~> 0.7.0'
   spec.add_dependency 'opentelemetry-exporter-otlp-metrics', '~> 0.15.0'
   spec.add_dependency 'opentelemetry-instrumentation-all', '~> 0.103.0'
   spec.add_dependency 'opentelemetry-logs-sdk', '~> 0.8.1'
-  spec.add_dependency 'opentelemetry-metrics-sdk', '~> 0.22.0'
+  spec.add_dependency 'opentelemetry-metrics-sdk', '>= 0.22', '< 0.25'
   spec.add_dependency 'opentelemetry-propagator-xray', '~> 0.27.0'
   spec.add_dependency 'opentelemetry-resource-detector-container', '~> 0.4.0'
-  spec.add_dependency 'opentelemetry-sdk', '~> 1.13.1'
+  spec.add_dependency 'opentelemetry-sdk', '>= 1.13.1', '< 1.15.0'
 
   if spec.respond_to?(:metadata)
     spec.metadata['changelog_uri'] = 'https://github.com/dash0hq/opentelemetry-ruby-distribution/blob/main/CHANGELOG.md'
