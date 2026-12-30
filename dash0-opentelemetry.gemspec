@@ -19,7 +19,11 @@ Gem::Specification.new do |spec|
   spec.homepage    = 'https://github.com/dash0hq/opentelemetry-ruby-distribution'
   spec.license     = 'Apache-2.0'
 
-  spec.files = Dir.glob('lib/**/*.rb') +
+  # The native libraries are prebuilt (rake native:all) instead of declared as an
+  # extension, so installing the gem needs no compiler. The gem works without
+  # them, but doesn't publish the process context.
+  spec.files = Dir.glob('lib/**/*.{rb,so}') +
+               Dir.glob('ext/*') +
                Dir.glob('*.md') +
                ['LICENSE']
 

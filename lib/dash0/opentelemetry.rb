@@ -13,6 +13,7 @@ require 'dash0/opentelemetry/resource/service_name_fallback'
 require 'dash0/opentelemetry/declarative_config'
 require 'dash0/opentelemetry/instrumentation_installer'
 require 'dash0/opentelemetry/lifecycle'
+require 'dash0/opentelemetry/process_context'
 require 'dash0/opentelemetry/sdk_configuration'
 require 'dash0/opentelemetry/boot'
 

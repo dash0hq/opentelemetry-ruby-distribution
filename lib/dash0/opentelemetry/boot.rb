@@ -55,6 +55,7 @@ module Dash0
 
         def configure(base_url)
           SdkConfiguration.apply(base_url: base_url)
+          ProcessContext.publish
           InstrumentationInstaller.start
           Lifecycle.install
           Dash0::OpenTelemetry.log_debug("Distribution initialized (collector base URL: #{base_url}).")
@@ -72,6 +73,7 @@ module Dash0
             return
           end
 
+          ProcessContext.publish
           InstrumentationInstaller.start
           Lifecycle.install
           Dash0::OpenTelemetry.log_debug("Distribution initialized (configuration file: #{path}).")
