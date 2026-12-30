@@ -26,6 +26,9 @@ Key modules:
 - `lib/dash0/opentelemetry/resource/` — custom resource detectors:
   `distribution.rb`, `kubernetes_pod.rb`, `service_name_fallback.rb`, and the
   cloud detectors `aws.rb` and `gcp.rb`, which share `cloud.rb`.
+- `lib/dash0/opentelemetry/process_context.rb` and `process_context/` — publishes
+  the SDK resource for eBPF profilers through the native library in `ext/`
+  (`rake native:compile`, or `rake native:all` with Docker).
 - `lib/dash0/opentelemetry/declarative_config.rb` and `declarative_config/` —
   `OTEL_CONFIG_FILE` support on top of `opentelemetry-config`: copies of
   unreleased upstream changes (the meter provider and metric views) and the
@@ -52,7 +55,7 @@ When the code changes, update the corresponding doc.
 | --- | --- |
 | `docs/overview.md` | `README.md`, `lib/dash0-opentelemetry.rb`, `dash0-opentelemetry.gemspec` |
 | `docs/getting-started.md` | `README.md` |
-| `docs/configuration.md` | `lib/dash0/opentelemetry/environment.rb`, `lib/dash0/opentelemetry/sdk_configuration.rb`, `lib/dash0/opentelemetry/lifecycle.rb`, `lib/dash0/opentelemetry/resource/service_name_fallback.rb`, `lib/dash0/opentelemetry/declarative_config.rb`, `lib/dash0/opentelemetry/declarative_config/`, `test/fixtures/otel-config.yaml` |
+| `docs/configuration.md` | `lib/dash0/opentelemetry/environment.rb`, `lib/dash0/opentelemetry/sdk_configuration.rb`, `lib/dash0/opentelemetry/lifecycle.rb`, `lib/dash0/opentelemetry/resource/service_name_fallback.rb`, `lib/dash0/opentelemetry/declarative_config.rb`, `lib/dash0/opentelemetry/declarative_config/`, `lib/dash0/opentelemetry/process_context.rb`, `test/fixtures/otel-config.yaml` |
 | `docs/auto-instrumentation.md` | `packaging/Gemfile.lock`, `lib/dash0/opentelemetry/instrumentation_installer.rb` |
 | `docs/resource-detection.md` | `lib/dash0/opentelemetry/resource/aws.rb`, `lib/dash0/opentelemetry/resource/aws/`, `lib/dash0/opentelemetry/resource/gcp.rb`, `lib/dash0/opentelemetry/resource/gcp/`, `lib/dash0/opentelemetry/resource/distribution.rb`, `lib/dash0/opentelemetry/resource/kubernetes_pod.rb`, `lib/dash0/opentelemetry/resource/service_name_fallback.rb`, `lib/dash0/opentelemetry/sdk_configuration.rb`, `lib/dash0/opentelemetry/declarative_config/resource_detectors.rb` |
 | `docs/kubernetes-injection.md` | `lib/dash0-opentelemetry.rb`, `lib/dash0/opentelemetry/boot.rb`, `lib/dash0/opentelemetry/sdk_configuration.rb` |

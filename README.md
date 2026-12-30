@@ -70,6 +70,7 @@ also be configured with a declarative configuration file (see below).
 | `DASH0_AUTOMATIC_SERVICE_NAME` | Set to `false` to opt out of the automatic `service.name` fallback (see below). |
 | `DASH0_AWS_RESOURCE_DETECTION` | Set to `false` to turn off AWS resource detection, which is on by default on EC2 and ECS, with or without a configuration file. See [docs/configuration.md](docs/configuration.md#aws-resource-detection). |
 | `DASH0_GCP_RESOURCE_DETECTION` | Set to `false` to turn off GCP resource detection, which is on by default on Compute Engine and Cloud Run, with or without a configuration file. See [docs/configuration.md](docs/configuration.md#gcp-resource-detection). |
+| `DASH0_PROCESS_CONTEXT` | Set to `false` to stop publishing the [process context](docs/configuration.md#process-context), which is on by default on Linux. |
 | `DASH0_BOOTSTRAP_SPAN` | If set to a non-empty string, a single internal span with that name is emitted immediately at startup. Useful for confirming the distribution is active. |
 | `DASH0_FLUSH_ON_SIGTERM_SIGINT` | Set to `true` to install SIGTERM/SIGINT handlers that flush pending telemetry (timeboxed) before re-raising the signal. Do not use if the application installs its own handlers for these signals. |
 | `DASH0_FLUSH_ON_EXIT` | Telemetry is flushed on normal process exit by default (via an `at_exit` hook). Set to `false` to disable this. |

@@ -12,6 +12,7 @@ The distribution is configured through environment variables, or through a [decl
 | `DASH0_AUTOMATIC_SERVICE_NAME` | Set to `false` to opt out of the automatic `service.name` fallback (see below). |
 | `DASH0_AWS_RESOURCE_DETECTION` | Set to `false` to turn off [AWS resource detection](#aws-resource-detection), which is on by default. |
 | `DASH0_GCP_RESOURCE_DETECTION` | Set to `false` to turn off [GCP resource detection](#gcp-resource-detection), which is on by default. |
+| `DASH0_PROCESS_CONTEXT` | Set to `false` to stop publishing the [process context](#process-context), which is on by default on Linux. |
 | `DASH0_BOOTSTRAP_SPAN` | If set to a non-empty string, a span with that name is emitted once at startup. Useful for confirming the distribution is active. |
 | `DASH0_FLUSH_ON_SIGTERM_SIGINT` | Set to `true` to install SIGTERM/SIGINT handlers that flush pending telemetry before re-raising the signal. Do not use if the application already installs handlers for these signals. |
 | `DASH0_FLUSH_ON_EXIT` | Telemetry is flushed on process exit by default (via an `at_exit` hook). Set to `false` to disable. |
@@ -101,6 +102,19 @@ Set `DASH0_GCP_RESOURCE_DETECTION=false` to turn this off.
 A `google_cloud_platform` entry in a configuration file then runs the upstream detector as named.
 The variable also wins over a configuration file that names the `dash0_gcp` detector: the distribution drops that entry and logs a warning.
 
+## Process context
+
+On Linux, the distribution publishes the SDK's resource attributes in the memory of the process, in the format of the [OpenTelemetry process context](https://github.com/open-telemetry/opentelemetry-specification/blob/main/oteps/profiles/4719-process-ctx.md).
+An eBPF profiler on the same host reads them, so profiles carry the same `service.name` and other resource attributes as traces, metrics, and logs.
+Reading them requires permission to read the memory of the process.
+
+Forked processes, such as Puma or Unicorn workers, publish their own copy.
+The distribution ships a small native library for glibc and musl on x86-64 and arm64.
+On any other platform, or if publishing fails, everything else works as usual; set `DASH0_DEBUG=true` to log the reason.
+
+Set `DASH0_PROCESS_CONTEXT=false` to turn this off.
+`OTEL_EXPERIMENTAL_PROCESS_CONTEXT_ENABLED=false` does the same.
+
 ## Declarative configuration
 
 Instead of environment variables, the OpenTelemetry SDK can be configured with an OpenTelemetry [declarative configuration file](https://opentelemetry.io/docs/languages/sdk-configuration/declarative-configuration/) by setting `OTEL_CONFIG_FILE` to its path.
@@ -158,7 +172,7 @@ The `tracecontext,baggage,xray` default does not apply; list `xray` in the file 
 When the file has a `tracer_provider` section without a `sampler`, the distribution sets the sampler to `always_on`, as it does under environment configuration.
 To follow the caller's sampling decision instead, declare a sampler in the file, e.g. `parent_based: { root: { always_on: {} } }` under `tracer_provider.sampler`.
 
-These distribution settings still apply with a configuration file: `DASH0_DISABLE`, `DASH0_AUTOMATIC_SERVICE_NAME`, `DASH0_AWS_RESOURCE_DETECTION`, `DASH0_GCP_RESOURCE_DETECTION`, `DASH0_BOOTSTRAP_SPAN`, `DASH0_FLUSH_ON_SIGTERM_SIGINT`, `DASH0_FLUSH_ON_EXIT`, `DASH0_DEBUG`, and `OTEL_RUBY_ENABLED_INSTRUMENTATIONS`.
+These distribution settings still apply with a configuration file: `DASH0_DISABLE`, `DASH0_AUTOMATIC_SERVICE_NAME`, `DASH0_AWS_RESOURCE_DETECTION`, `DASH0_GCP_RESOURCE_DETECTION`, `DASH0_PROCESS_CONTEXT`, `DASH0_BOOTSTRAP_SPAN`, `DASH0_FLUSH_ON_SIGTERM_SIGINT`, `DASH0_FLUSH_ON_EXIT`, `DASH0_DEBUG`, and `OTEL_RUBY_ENABLED_INSTRUMENTATIONS`.
 `DASH0_DEBUG_PRINT_SPANS` does not apply; add a `console: {}` exporter to the file instead.
 
 If the file cannot be loaded, the distribution logs an error and the application keeps running without telemetry.

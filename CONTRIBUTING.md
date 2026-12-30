@@ -16,6 +16,9 @@ bundle install
   what CI runs.
 - `bundle exec rake test` — run the unit tests only.
 - `bundle exec rake rubocop` — run the linter only.
+- `bundle exec rake native:all` — build the native library for every supported
+  platform (needs Docker). On Linux, `rake native:compile` builds it for the
+  running Ruby only. Without it the process context tests fail on Linux.
 - `bundle exec rubocop -a` — auto-correct lint offenses where safe.
 
 ## Conventions
