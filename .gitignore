@@ -13,3 +13,6 @@
 # IDE settings
 /.idea/
 /.vscode/
+
+# Built by rake native:compile and native:all
+/lib/dash0/opentelemetry/process_context/native/
