@@ -24,6 +24,8 @@ jobs:
         with:
           ruby-version: ${{ matrix.ruby }}
           bundler-cache: true
+      - name: Compile the native library
+        run: bundle exec rake native:compile
       - name: Run verification (tests + lint)
         run: bundle exec rake
 

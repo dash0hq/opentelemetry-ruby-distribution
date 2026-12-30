@@ -34,6 +34,13 @@ jobs:
         with:
           ruby-version: '3.3'
           bundler-cache: true
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+      - name: Build the native libraries
+        # Before the gem is built: the gemspec packages whatever is there.
+        run: bundle exec rake native:all
       - name: Verify (tests + lint)
         run: bundle exec rake
       - name: Injection smoke (glibc + musl)

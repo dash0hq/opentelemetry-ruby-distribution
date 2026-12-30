@@ -25,4 +25,6 @@ carrier = {}
 OpenTelemetry.tracer_provider.tracer('smoke').in_span('inject') { OpenTelemetry.propagation.inject(carrier) }
 puts "APP_PROPAGATION_HEADERS #{carrier.keys.sort.join(',')}"
 puts "APP_PROPAGATORS_ENV #{ENV.fetch('OTEL_PROPAGATORS', 'unset')}"
+mappings = File.exist?('/proc/self/maps') ? File.read('/proc/self/maps').scan('OTEL_CTX').size : 0
+puts "APP_PROCESS_CONTEXT_MAPPINGS #{mappings}"
 puts 'APP_DONE'

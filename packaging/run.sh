@@ -72,6 +72,7 @@ check "traces exported to collector"  "grep -q 'COLLECTOR_RECEIVED /v1/traces' /
 check "net/http auto-instrumented"    "grep -q 'COLLECTOR_SCOPE OpenTelemetry::Instrumentation::Net::HTTP' /tmp/collector.log"
 check "xray + tracecontext injected"  "grep -q 'APP_PROPAGATION_HEADERS X-Amzn-Trace-Id,traceparent' /tmp/app.log"
 check "propagators not leaked to ENV" "grep -q 'APP_PROPAGATORS_ENV unset' /tmp/app.log"
+check "process context published"     "grep -q 'APP_PROCESS_CONTEXT_MAPPINGS 1' /tmp/app.log"
 check "fail-open: bad mount exits 0"  "[ $failopen_exit -eq 0 ]"
 check "fail-open: app body ran"       "grep -q 'PLAIN_APP_DONE' /tmp/failopen.log"
 check "fail-open: distro stood down"  "grep -q 'Initialization failed' /tmp/failopen.log"

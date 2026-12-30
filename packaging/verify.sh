@@ -11,6 +11,12 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+echo "==> Building native libraries"
+for base in ruby:3.3-bullseye ruby:3.3-alpine; do
+  docker build --quiet --build-arg "BASE=${base}" \
+    --output ../lib/dash0/opentelemetry/process_context/native ../ext >/dev/null
+done
+
 echo "==> Building gem"
 (cd .. && gem build dash0-opentelemetry.gemspec >/dev/null)
 mv ../dash0-opentelemetry-*.gem ./dash0-opentelemetry.gem
